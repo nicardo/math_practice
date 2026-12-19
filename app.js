@@ -18,6 +18,10 @@
 
   function show(section) {
     for (const id of ["setup", "practice", "results"]) $(id).hidden = id !== section;
+    const practicing = section === "practice";
+    $("clockBox").hidden = $("openPause").hidden = !practicing;
+    $("openHistory").hidden = $("openHelp").hidden = practicing;
+    $("headerLevel").textContent = "Level " + (section === "setup" ? settings.elements.level.value : session.level);
     window.scrollTo(0, 0);
     if (section === "setup") $("welcome").focus({ preventScroll: true });
     if (section === "results") $("resultHeading").focus({ preventScroll: true });
@@ -92,6 +96,11 @@
 
   function refreshSettings() {
     const timed = settings.elements.mode.value === "timer";
+    $("headerLevel").textContent = "Level " + settings.elements.level.value;
+    $("setupTitle").textContent = timed ? "Timer Mode Setup" : "Question Mode Setup";
+    for (const radio of settings.elements.mode) {
+      radio.closest("label").querySelector(".select-mode span").textContent = radio.checked ? "Selected" : "Select Mode";
+    }
     $("timerOptions").hidden = !timed;
     $("questionOptions").hidden = timed;
     $("settingsError").textContent = "";
@@ -156,10 +165,8 @@
     session = new Session(config, now());
     $("terms").style.setProperty("--lines", [0, 3, 5, 6][session.level]);
     $("feedback").textContent = "";
-    $("progress").classList.toggle("countdown", !session.total);
-    $("progress").replaceChildren(...Array.from(
-      { length: Math.min(session.total || 1, 50) }, () => element("i")
-    ));
+    $("progress").replaceChildren();
+    $("clockBox").title = session.total ? "Time elapsed" : "Time remaining";
     show("practice");
     renderQuestion();
     updateClock();
@@ -178,24 +185,58 @@
     const seconds = left === null ? Math.floor(session.elapsedMs(time) / 1000) : Math.ceil(left / 1000);
     $("time").textContent = formatTime(seconds);
     $("clockBox").classList.toggle("urgent", left !== null && left <= 10000);
-    if (left !== null) $("progress").firstChild.style.width = 100 * left / session.limitMs + "%";
   }
   document.addEventListener("visibilitychange", updateClock);
   window.addEventListener("pageshow", updateClock);
+
+  function updateProgress() {
+    const { records, total } = session;
+    const progress = $("progress");
+    const count = total ?? records.length + 1;
+    progress.classList.toggle("compact", count > 10);
+    while (progress.childElementCount < count) {
+      const mark = element("span", progress.childElementCount + 1);
+      mark.setAttribute("role", "listitem");
+      progress.append(mark);
+    }
+    const index = records.length;
+    if (index) {
+      const previous = progress.children[index - 1];
+      const { status } = records[index - 1];
+      previous.className = status;
+      previous.removeAttribute("aria-current");
+      previous.setAttribute("aria-label", "Question " + index + ", " + statuses[status]);
+      previous.title = statuses[status];
+    }
+    const current = progress.children[index];
+    current.className = "current";
+    current.setAttribute("aria-current", "step");
+    current.title = "Current question";
+    revealCurrentNumber();
+  }
+
+  function revealCurrentNumber() {
+    if (!isPlaying()) return;
+    const progress = $("progress");
+    const current = progress.querySelector(".current");
+    if (!current) return;
+    // Keep the active number visible without moving the answer field.
+    const mark = current.getBoundingClientRect();
+    const panel = progress.getBoundingClientRect();
+    if (mark.top < panel.top) progress.scrollTop += mark.top - panel.top;
+    if (mark.bottom > panel.bottom) progress.scrollTop += mark.bottom - panel.bottom;
+    if (mark.left < panel.left) progress.scrollLeft += mark.left - panel.left;
+    if (mark.right > panel.right) progress.scrollLeft += mark.right - panel.right;
+  }
+  window.addEventListener("resize", revealCurrentNumber);
 
   function renderQuestion() {
     const { records, total, current } = session;
     const index = records.length;
     $("questionTitle").textContent = "Question " + (index + 1) + (total ? " of " + total : "");
     $("nextButton").querySelector("span").textContent = index + 1 === total ? "Finish" : "Next";
-    $("score").textContent = session.stats().correct + " correct · Level " + session.level;
-    if (total) {
-      // Long retries use a sliding window of question marks.
-      const start = Math.max(0, Math.min(index - 25, total - 50));
-      Array.from($("progress").children).forEach((mark, i) => {
-        mark.className = records[start + i]?.status || (start + i === index ? "current" : "");
-      });
-    }
+    $("score").textContent = session.stats().correct + " correct";
+    updateProgress();
     $("terms").replaceChildren(...current.terms.map((term, i) => {
       const line = element("div");
       if (i) line.append(element("span", term > 0 ? "+" : "−", term < 0 ? "negative" : ""));
@@ -237,6 +278,7 @@
   };
   $("answer").oninput = () => { $("answerError").textContent = ""; };
   $("skipButton").onclick = () => submit(true);
+  $("homeButton").onclick = () => openDialog("pauseBody", "Return home?");
 
   function review(record, index) {
     const row = element("li");
@@ -261,7 +303,7 @@
     const total = session.records.length;
     const duration = formatTime(Math.round(session.elapsedMs() / 1000));
     const perfect = total && stats.correct === total;
-    $("resultHeading").textContent = perfect ? "Perfect round!" : session.total ? "Practice complete!" : "Time’s up!";
+    $("resultHeading").textContent = perfect ? "Perfect Round!" : session.total ? "Practice Complete!" : "Time’s up!";
     $("resultSummary").textContent = total
       ? stats.answered + " answered · " + stats.incorrect + " incorrect · Level " + session.level
       : "No answers yet. Try again or choose a longer timer.";
@@ -270,7 +312,7 @@
     $("skipped").textContent = stats.skipped;
     $("duration").textContent = duration;
     $("retry").hidden = total === stats.correct;
-    $("retry").textContent = "Retry missed questions (" + (total - stats.correct) + ")";
+    $("retry").textContent = "Retry Missed Questions (" + (total - stats.correct) + ")";
     $("reviewList").replaceChildren(...session.records.map(review));
     $("reviewList").parentElement.hidden = !total;
     show("results");

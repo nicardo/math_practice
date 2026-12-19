@@ -3,14 +3,13 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width,initial-scale=1">
-  <meta name="theme-color" content="#fffbf3">
+  <meta name="theme-color" content="#ffda44">
   <title>Abacus</title>
   <meta name="description" content="Practice mental addition and subtraction at your own pace or against the clock. Choose a level, check your answers and retry missed questions.">
   <link rel="icon" href="abacus.svg" type="image/svg+xml">
-  <link rel="preload" href="fonts/fredoka.woff2" as="font" type="font/woff2" crossorigin>
-  <link rel="stylesheet" href="styles.css">
+  <link rel="stylesheet" href="styles.css?v=2">
   <script defer src="engine.js"></script>
-  <script defer src="app.js"></script>
+  <script defer src="app.js?v=2"></script>
 </head>
 <body>
   <svg xmlns="http://www.w3.org/2000/svg" class="sprites" aria-hidden="true">
@@ -26,117 +25,117 @@
     <symbol id="clock" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9.5"/><path d="M12 6.5v6l4 2"/></symbol>
     <symbol id="skip" viewBox="0 0 24 24"><path d="M5 6l10 6-10 6zM19 6v12"/></symbol>
     <symbol id="pause" viewBox="0 0 24 24"><path d="M8 5v14M16 5v14" stroke-width="4"/></symbol>
+    <symbol id="clipboard" viewBox="0 0 24 24"><path d="M8 5H6a2 2 0 0 0-2 2v13a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V7a2 2 0 0 0-2-2h-2"/><rect x="8" y="2" width="8" height="5" rx="2"/><path d="M8 12h8m-8 5h5"/></symbol>
+    <symbol id="stopwatch" viewBox="0 0 24 24"><circle cx="12" cy="14" r="8.5"/><path d="M10 2h4m-2 0v3m0 9 3-4m3-2 2-2"/></symbol>
+    <symbol id="home" viewBox="0 0 24 24"><path d="M3 10l9-8 9 8v11h-6v-7H9v7H3z"/></symbol>
   </svg>
   <header class="top">
-    <a class="brand" href="./" id="brand"><img width="43" height="43" src="abacus.svg" alt="">Abacus</a>
+    <a class="brand" href="./" id="brand">
+      <svg viewBox="0 0 36 32" aria-hidden="true">
+        <path d="M3 2v28M33 2v28M3 6h30M3 16h30M3 26h30" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"/>
+        <g stroke-width="5" stroke-linecap="round">
+          <path d="M10 4v4m7-4v4" stroke="#b33535"/>
+          <path d="M19 14v4m7-4v4" stroke="#513495"/>
+          <path d="M10 24v4m7-4v4m9-4v4" stroke="#117059"/>
+        </g>
+      </svg>
+      <span>Abacus<span class="brand-detail"> Practice</span></span>
+      <span id="headerLevel">Level 2</span>
+    </a>
     <nav aria-label="Tools">
       <button id="openHistory" class="tool" aria-label="History"><svg><use href="#history"/></svg><span>History</span></button>
       <button id="toggleSound" class="tool" aria-label="Sound" title="Sound" aria-pressed="true"><svg><use href="#sound"/></svg></button>
       <button id="openHelp" class="tool" aria-label="How to play" title="How to play"><svg><use href="#help"/></svg></button>
+      <div id="clockBox" hidden><svg><use href="#clock"/></svg><span id="time"></span></div>
+      <button id="openPause" class="tool" aria-label="Pause practice" title="Pause practice" hidden><svg><use href="#pause"/></svg></button>
     </nav>
   </header>
 
   <main>
     <noscript>Please enable JavaScript to practice with Abacus.</noscript>
     <section id="setup" aria-labelledby="welcome">
-      <div class="doodles" aria-hidden="true">
-        <svg viewBox="0 0 150 520" fill="none">
-          <g stroke-linecap="round" stroke-linejoin="round">
-            <path d="M91 45l-7 31M72 57l31 7" stroke="#f6be39" stroke-width="9"/>
-            <path d="M27 196l29 -9" stroke="#ff8c71" stroke-width="9"/>
-            <circle cx="98" cy="307" r="8" stroke="#a9c0ff" stroke-width="5"/>
-            <path d="M43 423q17 -13 19 4t19 4t19 4t19 4" stroke="#6ad0bd" stroke-width="6"/>
-          </g>
-        </svg>
-        <svg viewBox="0 0 150 520" fill="none">
-          <g stroke-linecap="round" stroke-linejoin="round">
-            <path d="M60 91l28 -13M68 107l28 -13" stroke="#64cebb" stroke-width="8"/>
-            <circle cx="111" cy="245" r="6" fill="#ffca50"/>
-            <path d="M50 325l27 18M55 348l17 -28" stroke="#91b3ff" stroke-width="9"/>
-            <path d="M102 462l-6 21M89 469l20 6" stroke="#ff967e" stroke-width="6"/>
-          </g>
-        </svg>
-      </div>
-      <div class="welcome">
-        <h1 id="welcome" tabindex="-1">Let’s <span>practice!<svg viewBox="0 0 240 17" preserveAspectRatio="none" aria-hidden="true"><path d="M4 13Q91 -4 234 9" stroke="#ffca42" stroke-width="7" stroke-linecap="round" fill="none"/></svg></span></h1>
-        <p>Choose a mode and set your challenge.</p>
-        <img class="mascot" src="cat.svg" alt="">
-      </div>
-      <form id="settings" class="sheet" novalidate>
+      <h1 id="welcome" tabindex="-1" class="sr">Abacus Practice</h1>
+      <form id="settings" novalidate>
         <fieldset class="modes">
           <legend class="sr">Practice mode</legend>
-          <label class="mode">
-            <input type="radio" name="mode" value="questions" checked>
-            <img src="questions.svg" alt="">
-            <span><strong>Questions</strong><small>Go at your own pace</small></span>
-            <i><svg><use href="#check"/></svg></i>
+          <label class="mode sheet">
+            <input type="radio" name="mode" value="questions" checked aria-label="Question Mode">
+            <strong><svg><use href="#clipboard"/></svg>Question Mode</strong>
+            <small>Set a number of questions and practice at your own pace</small>
+            <span class="select-mode" aria-hidden="true"><svg><use href="#check"/></svg><span>Selected</span></span>
           </label>
-          <label class="mode">
-            <input type="radio" name="mode" value="timer">
-            <img src="timer.svg" alt="">
-            <span><strong>Timer</strong><small>Race the clock</small></span>
-            <i><svg><use href="#check"/></svg></i>
+          <label class="mode sheet">
+            <input type="radio" name="mode" value="timer" aria-label="Timer Mode">
+            <strong><svg><use href="#stopwatch"/></svg>Timer Mode</strong>
+            <small>Set a time limit and answer as many questions as possible</small>
+            <span class="select-mode" aria-hidden="true"><svg><use href="#check"/></svg><span>Select Mode</span></span>
           </label>
         </fieldset>
-        <div class="setting" id="questionOptions">
-          <label for="count">Number of questions</label>
-          <div class="stepper">
-            <button type="button" data-step="-1" aria-label="One fewer question"><svg><use href="#minus"/></svg></button>
-            <input id="count" type="text" inputmode="numeric" value="10" autocomplete="off" aria-describedby="settingsError">
-            <button type="button" data-step="1" aria-label="One more question"><svg><use href="#plus"/></svg></button>
+        <div class="sheet setup-panel">
+          <h2 id="setupTitle">Question Mode Setup</h2>
+          <div class="setup-fields">
+            <div class="setting" id="questionOptions">
+              <label for="count">Number of questions</label>
+              <div class="stepper">
+                <button type="button" data-step="-1" aria-label="One fewer question"><svg><use href="#minus"/></svg></button>
+                <input id="count" type="text" inputmode="numeric" value="10" autocomplete="off" aria-describedby="settingsError">
+                <button type="button" data-step="1" aria-label="One more question"><svg><use href="#plus"/></svg></button>
+              </div>
+            </div>
+            <div class="setting" id="timerOptions" hidden>
+              <span>Time limit <small>(min / sec)</small></span>
+              <div class="stepper time-set">
+                <button type="button" data-step="-15" aria-label="Remove 15 seconds"><svg><use href="#minus"/></svg></button>
+                <input id="minutes" type="text" aria-label="Minutes" inputmode="numeric" value="1" autocomplete="off" aria-describedby="settingsError">
+                <b>:</b>
+                <input id="seconds" type="text" aria-label="Seconds" inputmode="numeric" value="00" autocomplete="off" aria-describedby="settingsError">
+                <button type="button" data-step="15" aria-label="Add 15 seconds"><svg><use href="#plus"/></svg></button>
+              </div>
+            </div>
+            <div class="setting difficulty">
+              <div>Difficulty level <button id="levelInfo" type="button" aria-label="About difficulty levels"><svg><use href="#help"/></svg></button></div>
+              <fieldset class="levels">
+                <legend class="sr">Difficulty level</legend>
+                <label><input type="radio" name="level" value="1">Level 1</label>
+                <label><input type="radio" name="level" value="2" checked>Level 2</label>
+                <label><input type="radio" name="level" value="3">Level 3</label>
+              </fieldset>
+            </div>
           </div>
+          <p id="settingsError" class="error" role="alert"></p>
+          <button class="primary" type="submit">Start Practice <svg><use href="#arrow"/></svg></button>
         </div>
-        <div class="setting" id="timerOptions" hidden>
-          <span>Time limit <small>(min / sec)</small></span>
-          <div class="stepper time-set">
-            <button type="button" data-step="-15" aria-label="Remove 15 seconds"><svg><use href="#minus"/></svg></button>
-            <input id="minutes" type="text" aria-label="Minutes" inputmode="numeric" value="1" autocomplete="off" aria-describedby="settingsError">
-            <b>:</b>
-            <input id="seconds" type="text" aria-label="Seconds" inputmode="numeric" value="00" autocomplete="off" aria-describedby="settingsError">
-            <button type="button" data-step="15" aria-label="Add 15 seconds"><svg><use href="#plus"/></svg></button>
-          </div>
-        </div>
-        <div class="setting difficulty">
-          <div>Difficulty <button id="levelInfo" type="button" aria-label="About difficulty levels"><svg><use href="#help"/></svg></button></div>
-          <fieldset class="levels">
-            <legend class="sr">Difficulty level</legend>
-            <label><input type="radio" name="level" value="1"><i><b></b><b></b><b></b></i>Level 1</label>
-            <label><input type="radio" name="level" value="2" checked><i><b></b><b></b><b></b></i>Level 2</label>
-            <label><input type="radio" name="level" value="3"><i><b></b><b></b><b></b></i>Level 3</label>
-          </fieldset>
-        </div>
-        <p id="settingsError" class="error" role="alert"></p>
-        <button class="primary" type="submit">Start practice <svg><use href="#arrow"/></svg></button>
       </form>
     </section>
 
     <section id="practice" aria-label="Practice" hidden>
-      <div class="sheet">
-        <div class="session-head">
-          <h2 id="questionTitle">Question 1</h2>
-          <div id="clockBox"><svg><use href="#clock"/></svg><span id="time"></span></div>
-          <button id="openPause" class="tool" aria-label="Pause practice"><svg><use href="#pause"/></svg></button>
-        </div>
-        <div id="progress" aria-hidden="true"></div>
-        <div id="liveStats">
-          <span id="score"></span>
-          <span id="feedback" role="status"></span>
-        </div>
+      <div class="sheet question-card">
+        <h2 id="questionTitle">Question 1</h2>
         <form id="answerForm" novalidate>
           <div id="terms" aria-live="polite" aria-atomic="true"></div>
-          <input type="text" inputmode="numeric" id="answer" autocomplete="off" placeholder="?" enterkeyhint="next" aria-label="Your answer" aria-describedby="answerError">
+          <div class="answer-line">
+            <label for="answer">Answer</label>
+            <span id="feedback" role="status"></span>
+          </div>
+          <input type="text" inputmode="numeric" id="answer" autocomplete="off" enterkeyhint="next" aria-label="Your answer" aria-describedby="answerError">
           <p role="alert" id="answerError" class="error"></p>
           <div class="actions">
-            <button id="skipButton" class="secondary" type="button">Skip <svg><use href="#skip"/></svg></button>
             <button id="nextButton" class="primary" type="submit"><span>Next</span> <svg><use href="#arrow"/></svg></button>
+            <button id="skipButton" class="secondary" type="button">Skip <svg><use href="#skip"/></svg></button>
+            <button id="homeButton" class="secondary" type="button"><svg><use href="#home"/></svg> Home</button>
           </div>
         </form>
       </div>
+      <aside class="sheet tracker" aria-label="Progress tracker">
+        <h3>Progress Tracker</h3>
+        <div id="progress" role="list" aria-label="Question status"></div>
+        <span id="score"></span>
+      </aside>
     </section>
 
     <section id="results" aria-labelledby="resultHeading" hidden>
       <div class="sheet result-card">
-        <h1 id="resultHeading" tabindex="-1">Practice complete!</h1>
+        <h1 id="resultHeading" tabindex="-1">Practice Complete!</h1>
         <p id="resultSummary"></p>
         <dl class="metrics">
           <div><dt>Accuracy</dt><dd id="accuracy"></dd></div>
@@ -145,13 +144,13 @@
           <div><dt>Time</dt><dd id="duration"></dd></div>
         </dl>
         <div class="actions">
-          <button class="secondary" id="change">Change settings</button>
-          <button class="primary" id="again">Try again <svg><use href="#arrow"/></svg></button>
+          <button class="secondary" id="change">Change Settings</button>
+          <button class="primary" id="again">Try Again <svg><use href="#arrow"/></svg></button>
         </div>
         <button class="link" id="retry"></button>
       </div>
       <div class="sheet review">
-        <h2>Answer review</h2>
+        <h2>Answer Review</h2>
         <ol id="reviewList"></ol>
       </div>
     </section>
